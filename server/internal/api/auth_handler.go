@@ -217,3 +217,47 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		KeyVersion:        user.KeyVersion,
 	})
 }
+
+type deleteAccountRequest struct {
+	AuthKey string `json:"auth_key"`
+}
+
+func (s *Server) handleDeleteAccount(w http.ResponseWriter, r *http.Request) {
+	claims := claimsFromContext(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	var req deleteAccountRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid json body")
+		return
+	}
+	if req.AuthKey == "" {
+		writeError(w, http.StatusBadRequest, "auth_key is required")
+		return
+	}
+
+	user, err := s.repo.GetUserByID(r.Context(), claims.UserID)
+	if errors.Is(err, store.ErrUserNotFound) {
+		writeError(w, http.StatusNotFound, "account not found")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to load account")
+		return
+	}
+
+	if !s.authSvc.VerifyAuthKey(req.AuthKey, user.AuthVerifierHash) {
+		writeError(w, http.StatusUnauthorized, "invalid master password")
+		return
+	}
+
+	if err := s.repo.DeleteUserAndData(r.Context(), claims.UserID); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to delete account")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+}

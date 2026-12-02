@@ -748,6 +748,32 @@ class VaultController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> deleteCloudAccountAndReset(String masterPassword) async {
+    final currentMeta = _meta;
+    if (currentMeta == null) return;
+    if (currentMeta.serverUrl.isEmpty || currentMeta.authToken == null) {
+      await resetLocalVault();
+      return;
+    }
+
+    await _runBusy(() async {
+      final derived = await _kdf.deriveMasterKeys(
+        masterPassword: masterPassword,
+        params: currentMeta.kdfParams,
+      );
+      try {
+        await _syncClient.deleteAccount(
+          serverUrl: currentMeta.serverUrl,
+          token: currentMeta.authToken!,
+          authKey: derived.authKeyBase64,
+        );
+      } finally {
+        derived.zeroize();
+      }
+      await resetLocalVault();
+    });
+  }
+
   Future<void> _reloadEntriesFromDb() async {
     final key = _vaultKeyBytes;
     if (key == null) {

@@ -216,6 +216,23 @@ class SyncClient {
     );
   }
 
+  Future<void> deleteAccount({
+    required String serverUrl,
+    required String token,
+    required String authKey,
+  }) async {
+    final uri = Uri.parse('${_normalizeBase(serverUrl)}/api/v1/account');
+    final resp = await _http.delete(
+      uri,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({'auth_key': authKey}),
+    );
+    _ensureSuccess(resp);
+  }
+
   void _ensureSuccess(http.Response resp) {
     if (resp.statusCode >= 200 && resp.statusCode < 300) return;
     String msg = 'HTTP ${resp.statusCode}';

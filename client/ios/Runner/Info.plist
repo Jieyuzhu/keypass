@@ -9,7 +9,9 @@
 	<key>CFBundleDisplayName</key>
 	<string>keypass</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>使用面容 ID 解锁并解密本地加密密码库</string>
+	<string>keypass 使用面容 ID / 触控 ID 在本地安全解锁您的加密密码库（生物识别信息不会离开您的设备）。</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<true/>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

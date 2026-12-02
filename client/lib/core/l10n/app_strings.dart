@@ -571,6 +571,62 @@ class AppStrings {
         ja: 'この端末上のすべてのパスワードと鍵設定が完全に削除されます。クラウド同期がオフの場合、復元できません。続行しますか？',
       );
 
+  String get deleteCloudAccountTitle => _t(
+        zh: '永久注销云端账号',
+        zhTw: '永久註銷雲端帳號',
+        en: 'Delete Cloud Account Permanently',
+        ja: 'クラウドアカウントを完全削除',
+      );
+  String get deleteCloudAccountSubtitle => _t(
+        zh: '从同步服务器永久删除您的账号及所有加密条目，并清空本机数据',
+        zhTw: '從同步伺服器永久刪除您的帳號及所有加密條目，並清空本機資料',
+        en: 'Permanently erase your cloud account, encrypted entries, and local vault',
+        ja: '同期サーバー上のアカウントと全暗号化データ、および端末内データを削除します',
+      );
+  String get deleteCloudAccountConfirm => _t(
+        zh: '请输入主密码以确认永久注销。注销后云端数据将立即彻底删除且无法恢复。',
+        zhTw: '請輸入主密碼以確認永久註銷。註銷後雲端資料將立即徹底刪除且無法恢復。',
+        en: 'Enter your master password to confirm permanent deletion. Cloud data cannot be recovered.',
+        ja: '完全削除を確定するためマスターパスワードを入力してください。復元はできません。',
+      );
+  String get privacyPolicyTitle => _t(
+        zh: '隐私政策 (Privacy Policy)',
+        zhTw: '隱私權政策 (Privacy Policy)',
+        en: 'Privacy Policy',
+        ja: 'プライバシーポリシー',
+      );
+  String get privacyPolicyUrl => 'https://jieyuzhu.github.io/keypass/privacy.html';
+  String get privacyPolicySummary => _t(
+        zh: '1. 零知识加密：您的主密码与明文密码仅在本地设备内存中解密，绝不上传至服务器。\n'
+            '2. 生物识别：指纹/面容仅由系统安全芯片（Keystore / Secure Enclave）验证，应用不收集或上传任何生物特征。\n'
+            '3. 无广告无追踪：本应用不包含任何第三方广告或行为统计 SDK。\n'
+            '4. 账号注销：您可随时在设置中重置本地保险库或永久删除云端同步数据。',
+        zhTw: '1. 零知識加密：您的主密碼與明文密碼僅在本地裝置記憶體中解密，絕不上傳至伺服器。\n'
+            '2. 生物辨識：指紋/臉部僅由系統安全晶片驗證，應用程式不收集或上傳任何生物特徵。\n'
+            '3. 無廣告無追蹤：本應用程式不包含任何第三方廣告或統計 SDK。\n'
+            '4. 帳號註銷：您可隨時在設定中重設本地保險庫或永久刪除雲端同步資料。',
+        en: '1. Zero-Knowledge Encryption: Your master password and vault entries are encrypted/decrypted locally and never sent in plaintext.\n'
+            '2. Biometrics: Fingerprint/Face ID is handled solely by hardware security modules (Keystore / Secure Enclave); biometric data never leaves your device.\n'
+            '3. No Ads or Tracking: keypass contains zero third-party analytics or ad SDKs.\n'
+            '4. Account Deletion: You can permanently delete your cloud account and local vault at any time in Settings.',
+        ja: '1. ゼロ知識暗号化：マスターパスワードと登録情報は端末内でのみ復号され、平文が送信されることはありません。\n'
+            '2. 生体認証：指紋・顔認証は端末のハードウェア安全領域で処理され、生体情報は外部に送信されません。\n'
+            '3. 広告・追跡なし：第三者の広告や解析SDKを一切含みません。\n'
+            '4. アカウント削除：設定画面からいつでもクラウドおよび端末内データを完全削除できます。',
+      );
+  String get copyPrivacyUrl => _t(
+        zh: '复制隐私政策网址',
+        zhTw: '複製隱私權政策網址',
+        en: 'Copy Policy URL',
+        ja: 'URLをコピー',
+      );
+  String get privacyUrlCopied => _t(
+        zh: '隐私政策网址已复制',
+        zhTw: '隱私權政策網址已複製',
+        en: 'Privacy Policy URL copied',
+        ja: 'プライバシーポリシーURLをコピーしました',
+      );
+
   String get versionTitle => _t(zh: '版本与加密引擎', zhTw: '版本與加密引擎', en: 'Version & Cryptography', ja: 'バージョン・暗号仕様');
   String get versionSubtitle => 'keypass v1.0.0 • Argon2id + HKDF-SHA256 + AES-256-GCM';
 }

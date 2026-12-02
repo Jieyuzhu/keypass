@@ -199,6 +199,108 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _confirmDeleteCloudAccount(
+    BuildContext context,
+    AppStrings s,
+  ) async {
+    final pwdCtrl = TextEditingController();
+    final password = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.deleteCloudAccountTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(s.deleteCloudAccountConfirm),
+            const SizedBox(height: 12),
+            TextField(
+              controller: pwdCtrl,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: InputDecoration(
+                labelText: s.masterPasswordShort,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(s.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(pwdCtrl.text),
+            child: Text(s.confirm),
+          ),
+        ],
+      ),
+    );
+    pwdCtrl.dispose();
+    if (password != null && password.isNotEmpty) {
+      try {
+        await vaultController.deleteCloudAccountAndReset(password);
+        if (context.mounted) {
+          Navigator.of(context).pop();
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(s.operationFailed(e))),
+          );
+        }
+      }
+    }
+  }
+
+  Future<void> _showPrivacyPolicy(BuildContext context, AppStrings s) async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.privacyPolicyTitle),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(s.privacyPolicySummary),
+              const SizedBox(height: 12),
+              SelectableText(
+                s.privacyPolicyUrl,
+                style: TextStyle(
+                  color: Theme.of(ctx).colorScheme.primary,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await vaultController.copySecret(s.privacyPolicyUrl);
+              if (ctx.mounted) {
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                  SnackBar(content: Text(s.privacyUrlCopied)),
+                );
+              }
+            },
+            child: Text(s.copyPrivacyUrl),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(s.confirm),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -376,6 +478,17 @@ class SettingsScreen extends StatelessWidget {
                 trailing: const Icon(Icons.edit_outlined),
                 onTap: () => _editServerUrl(context, s),
               ),
+              if (vaultController.isRemoteSyncConfigured)
+                ListTile(
+                  key: const Key('settings_delete_cloud_account_tile'),
+                  leading: Icon(Icons.person_off_outlined, color: scheme.error),
+                  title: Text(
+                    s.deleteCloudAccountTitle,
+                    style: TextStyle(color: scheme.error),
+                  ),
+                  subtitle: Text(s.deleteCloudAccountSubtitle),
+                  onTap: () => _confirmDeleteCloudAccount(context, s),
+                ),
               ListTile(
                 leading: Icon(Icons.delete_forever_outlined, color: scheme.error),
                 title: Text(
@@ -387,6 +500,14 @@ class SettingsScreen extends StatelessWidget {
               ),
               const Divider(),
               _SectionHeader(title: s.sectionAbout),
+              ListTile(
+                key: const Key('settings_privacy_policy_tile'),
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: Text(s.privacyPolicyTitle),
+                subtitle: Text(s.privacyPolicyUrl),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _showPrivacyPolicy(context, s),
+              ),
               ListTile(
                 leading: const Icon(Icons.verified_user_outlined),
                 title: Text(s.versionTitle),

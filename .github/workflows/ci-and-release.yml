@@ -1,0 +1,176 @@
+name: keypass CI & Multi-Platform Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  server-test:
+    name: Go Sync Server Test & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Run Go tests with race detector
+        run: go test -v -race ./...
+      - name: Build server binary
+        run: go build -o bin/vaultpass-server ./cmd/server
+
+  flutter-test-and-android:
+    name: Flutter Tests & Android Release (AAB/APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Build Go server binary for E2E sync test
+        working-directory: server
+        run: go build -o bin/vaultpass-server ./cmd/server
+
+      - name: Install dependencies & run Flutter analyze/tests
+        working-directory: client
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test -r expanded
+
+      - name: Decode Android release keystore (if configured)
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keypass-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/keypass-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build Android Release AAB & APK
+        working-directory: client
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          flutter build appbundle --release
+          flutter build apk --release
+
+      - name: Upload Android Release Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: keypass-android-release
+          path: |
+            client/build/app/outputs/bundle/release/app-release.aab
+            client/build/app/outputs/flutter-apk/app-release.apk
+
+  ios-build:
+    name: iOS Xcode Build & Optional Signed IPA
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Flutter packages
+        working-directory: client
+        run: flutter pub get
+
+      - name: Build iOS (unsigned verification)
+        if: ${{ secrets.APPLE_P12_BASE64 == '' }}
+        working-directory: client
+        run: flutter build ios --release --no-codesign
+
+      - name: Build Signed iOS IPA (when Apple signing secrets exist)
+        if: ${{ secrets.APPLE_P12_BASE64 != '' }}
+        env:
+          APPLE_P12_BASE64: ${{ secrets.APPLE_P12_BASE64 }}
+          APPLE_P12_PASSWORD: ${{ secrets.APPLE_P12_PASSWORD }}
+          APPLE_PROVISION_PROFILE_BASE64: ${{ secrets.APPLE_PROVISION_PROFILE_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ secrets.MACOS_KEYCHAIN_PASSWORD || 'ci-temp-keychain' }}
+        run: |
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          CERT_PATH="$RUNNER_TEMP/dist.p12"
+          PROFILE_PATH="$RUNNER_TEMP/profile.mobileprovision"
+
+          echo "$APPLE_P12_BASE64" | base64 -d > "$CERT_PATH"
+          echo "$APPLE_PROVISION_PROFILE_BASE64" | base64 -d > "$PROFILE_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$APPLE_P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          cp "$PROFILE_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/
+
+          cd client
+          flutter build ipa --release
+
+      - name: Upload iOS IPA Artifact
+        if: ${{ secrets.APPLE_P12_BASE64 != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: keypass-ios-ipa
+          path: client/build/ios/ipa/*.ipa
+
+      - name: Upload IPA to TestFlight (optional)
+        if: ${{ secrets.APPLE_P12_BASE64 != '' && secrets.APP_STORE_CONNECT_API_KEY_ID != '' }}
+        env:
+          API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "$API_KEY_BASE64" | base64 -d > ~/.appstoreconnect/private_keys/AuthKey_${API_KEY_ID}.p8
+          IPA_FILE=$(ls client/build/ios/ipa/*.ipa | head -n 1)
+          xcrun altool --upload-app -f "$IPA_FILE" -t ios --apiKey "$API_KEY_ID" --apiIssuer "$API_ISSUER_ID"
+
+  deploy-web-pages:
+    name: Deploy Web PWA & Privacy Policy to GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [server-test, flutter-test-and-android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build Web PWA
+        working-directory: client
+        run: |
+          flutter pub get
+          flutter build web --release --base-href="/keypass/"
+      - name: Push to gh-pages
+        run: |
+          cd client/build/web
+          touch .nojekyll
+          cp index.html 404.html
+          git init -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "deploy: update keypass Web PWA & privacy policy"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages

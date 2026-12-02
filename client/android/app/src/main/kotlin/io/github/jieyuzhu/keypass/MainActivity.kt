@@ -1,4 +1,4 @@
-package com.vaultpass.vault_pass
+package io.github.jieyuzhu.keypass
 
 import android.os.Bundle
 import android.view.WindowManager

@@ -149,6 +149,21 @@ void main() {
       expect(deviceA.entries.first.password, equals('CF_Rotated_Password!99'));
       expect(deviceA.entries.first.notes, equals('Rotated on Device B'));
 
+      // Device A permanently deletes cloud account and wipes local vault
+      await deviceA.deleteCloudAccountAndReset(masterPwd);
+      expect(deviceA.authState, equals(VaultAuthState.uninitialized));
+      expect(deviceA.entries, isEmpty);
+
+      // Device B can no longer pull after account deletion
+      await expectLater(
+        () => deviceB.loginExistingAccount(
+          email: email,
+          masterPassword: masterPwd,
+          serverUrl: serverUrl,
+        ),
+        throwsA(anything),
+      );
+
       deviceA.dispose();
       deviceB.dispose();
       await dbA.close();

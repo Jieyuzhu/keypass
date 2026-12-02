@@ -301,3 +301,72 @@ func TestLoginRateLimiting(t *testing.T) {
 		t.Fatalf("expected 429 during lockout, got %d", resp4.StatusCode)
 	}
 }
+
+func TestDeleteAccount(t *testing.T) {
+	ts, _ := setupTestServer(t, 5)
+
+	regResp := doJSON(t, http.MethodPost, ts.URL+"/api/v1/auth/register", "", map[string]any{
+		"email":               "charlie@example.com",
+		"kdf_algorithm":       "argon2id",
+		"kdf_salt":            "c2FsdDEyMzQ1Njc4OTA=",
+		"kdf_memory_kb":       65536,
+		"kdf_iterations":      3,
+		"kdf_parallelism":     1,
+		"auth_key":            "charlie-valid-auth-key-32-chars",
+		"encrypted_vault_key": "ZW5jcnlwdGVk",
+		"vault_key_nonce":     "bm9uY2UxMjM0NTY=",
+		"key_version":         1,
+	})
+	if regResp.StatusCode != http.StatusCreated {
+		t.Fatalf("register failed: %d", regResp.StatusCode)
+	}
+	var regOut struct {
+		Token string `json:"token"`
+	}
+	_ = json.NewDecoder(regResp.Body).Decode(&regOut)
+	_ = regResp.Body.Close()
+
+	// Push an encrypted entry
+	pushResp := doJSON(t, http.MethodPost, ts.URL+"/api/v1/sync/push", regOut.Token, map[string]any{
+		"entries": []map[string]any{
+			{
+				"id":                "entry-del-1",
+				"encrypted_payload": "CIPHER_BLOB",
+				"nonce":             "nonce-1",
+				"key_version":       1,
+				"base_revision":     0,
+				"created_at":        1700000000000,
+				"updated_at":        1700000000000,
+			},
+		},
+	})
+	_ = pushResp.Body.Close()
+
+	// Wrong auth_key must be rejected
+	badDel := doJSON(t, http.MethodDelete, ts.URL+"/api/v1/account", regOut.Token, map[string]any{
+		"auth_key": "wrong-auth-key",
+	})
+	_ = badDel.Body.Close()
+	if badDel.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for wrong auth_key, got %d", badDel.StatusCode)
+	}
+
+	// Valid auth_key deletes user and all entries
+	okDel := doJSON(t, http.MethodDelete, ts.URL+"/api/v1/account", regOut.Token, map[string]any{
+		"auth_key": "charlie-valid-auth-key-32-chars",
+	})
+	_ = okDel.Body.Close()
+	if okDel.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200 on delete account, got %d", okDel.StatusCode)
+	}
+
+	// Subsequent login must fail
+	loginAfter := doJSON(t, http.MethodPost, ts.URL+"/api/v1/auth/login", "", map[string]any{
+		"email":    "charlie@example.com",
+		"auth_key": "charlie-valid-auth-key-32-chars",
+	})
+	_ = loginAfter.Body.Close()
+	if loginAfter.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("expected 401 after account deletion, got %d", loginAfter.StatusCode)
+	}
+}

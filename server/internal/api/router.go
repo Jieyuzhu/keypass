@@ -40,6 +40,7 @@ func NewRouter(repo *store.Repository, authSvc *auth.Service, limiter *auth.Logi
 	mux.HandleFunc("POST /api/v1/auth/login", s.handleLogin)
 	mux.Handle("GET /api/v1/sync", s.requireAuth(http.HandlerFunc(s.handleSyncPull)))
 	mux.Handle("POST /api/v1/sync/push", s.requireAuth(http.HandlerFunc(s.handleSyncPush)))
+	mux.Handle("DELETE /api/v1/account", s.requireAuth(http.HandlerFunc(s.handleDeleteAccount)))
 
 	if cfg.WebDir != "" {
 		mux.Handle("/", http.FileServer(http.Dir(cfg.WebDir)))
@@ -53,7 +54,7 @@ func (s *Server) withMiddleware(next http.Handler) http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
 
 		if r.Method == http.MethodOptions {

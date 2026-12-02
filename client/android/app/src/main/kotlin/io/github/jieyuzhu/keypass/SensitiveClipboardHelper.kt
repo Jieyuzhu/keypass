@@ -1,4 +1,4 @@
-package com.vaultpass.vault_pass
+package io.github.jieyuzhu.keypass
 
 import android.content.ClipData
 import android.content.ClipDescription

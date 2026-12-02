@@ -1,4 +1,4 @@
-package com.vaultpass.vault_pass
+package io.github.jieyuzhu.keypass
 
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec

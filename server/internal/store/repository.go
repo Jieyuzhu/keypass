@@ -126,6 +126,41 @@ func (r *Repository) GetUserByEmail(ctx context.Context, email string) (User, er
 	return u, nil
 }
 
+func (r *Repository) GetUserByID(ctx context.Context, userID string) (User, error) {
+	var u User
+	row := r.db.QueryRowContext(ctx, `
+		SELECT id, email, kdf_algorithm, kdf_salt, kdf_memory_kb, kdf_iterations,
+		       kdf_parallelism, auth_verifier_hash, encrypted_vault_key, vault_key_nonce,
+		       key_version, created_at
+		FROM users
+		WHERE id = ?`, userID,
+	)
+	err := row.Scan(
+		&u.ID, &u.Email, &u.KDFAlgorithm, &u.KDFSalt, &u.KDFMemoryKB, &u.KDFIterations,
+		&u.KDFParallelism, &u.AuthVerifierHash, &u.EncryptedVaultKey, &u.VaultKeyNonce,
+		&u.KeyVersion, &u.CreatedAt,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return User{}, ErrUserNotFound
+	}
+	if err != nil {
+		return User{}, fmt.Errorf("scan user: %w", err)
+	}
+	return u, nil
+}
+
+func (r *Repository) DeleteUserAndData(ctx context.Context, userID string) error {
+	res, err := r.db.ExecContext(ctx, `DELETE FROM users WHERE id = ?`, userID)
+	if err != nil {
+		return fmt.Errorf("delete user: %w", err)
+	}
+	affected, _ := res.RowsAffected()
+	if affected == 0 {
+		return ErrUserNotFound
+	}
+	return nil
+}
+
 func (r *Repository) ListChangesSince(ctx context.Context, userID string, sinceSeq int64) ([]VaultEntry, int64, error) {
 	var latestSeq int64
 	err := r.db.QueryRowContext(ctx, `SELECT last_seq FROM sync_cursors WHERE user_id = ?`, userID).Scan(&latestSeq)
