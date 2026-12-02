@@ -1,0 +1,15 @@
+# Build outputs & binaries
+client/build/
+client/.dart_tool/
+client/.flutter-plugins-dependencies
+server/bin/
+*.apk
+*.db
+*.db-shm
+*.db-wal
+
+# IDE / OS
+.DS_Store
+.idea/
+.vscode/
+*.iml
