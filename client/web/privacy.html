@@ -25,7 +25,17 @@
 </head>
 <body>
   <h1>keypass 隐私政策 / Privacy Policy</h1>
-  <p class="muted">生效日期 / Effective Date: 2026-12-02 · 包名 / Bundle ID: <code>io.github.jieyuzhu.keypass</code></p>
+  <p class="muted">更新日期 / Updated: 2026-12-03 · 包名 / Bundle ID: <code>io.github.jieyuzhu.keypass</code></p>
+
+  <section class="card" id="account-deletion">
+    <h2>删除 keypass 同步账号 / Delete your keypass sync account</h2>
+    <p>在浏览器的无痕窗口中<a href="./">打开 keypass 网页版</a>，选择「使用自建服务器恢复数据」，用原来的 HTTPS 同步服务器地址、邮箱和主密码登录。前往「设置 → 永久注销云端账号」，输入主密码并确认。你也可以在手机应用中使用同一设置项。</p>
+    <p>注销会删除同步服务器上的账号和加密记录，并清空当前浏览器或设备中的密码库。其他设备上的本地副本可分别在「设置 → 重置本地保险库」中清除。纯离线密码库只需在设备上重置。</p>
+    <div lang="en">
+      <p><a href="./">Open keypass on the web</a> in a private browser window. Select “Restore from a self-hosted server” and sign in with your existing HTTPS sync server URL, email, and master password. Go to “Settings → Delete Cloud Account Permanently,” enter your master password, and confirm. The mobile app has the same Settings option.</p>
+      <p>This deletes the account and encrypted records from the sync server and clears the vault in the current browser or device. Use “Settings → Reset Local Vault” on each other device to clear any local copies. For an offline-only vault, reset the vault on the device.</p>
+    </div>
+  </section>
 
   <div class="card">
     <h2>一、中文版（隐私声明）</h2>
@@ -35,7 +45,7 @@
       <li><strong>2. 生物识别数据不出设备：</strong>指纹、面容 ID（Face ID / Touch ID）完全由设备系统级硬件安全模块（Android Keystore / iOS Secure Enclave）验证，keypass 不会读取、存储或上传任何生物特征数据。</li>
       <li><strong>3. 跨设备同步（可选）：</strong>仅当您主动启用同步并填写同步服务器地址时，应用才会向您指定的服务器传输您的邮箱（用于账号识别）、不可逆的派生校验值以及经客户端加密后的密文数据。</li>
       <li><strong>4. 无广告、无第三方追踪：</strong>keypass 不集成任何第三方广告 SDK、行为分析或用户画像追踪工具。</li>
-      <li><strong>5. 账号注销与数据删除：</strong>您可随时在「设置」中点击「重置本地保险库」清除本机数据；如启用了云同步，可点击「永久注销云端账号」立即彻底删除同步服务器上的账号及全部密文记录。</li>
+      <li><strong>5. 账号注销与数据删除：</strong>请参阅<a href="#account-deletion">注销与删除步骤</a>。</li>
       <li><strong>6. 联系方式：</strong>如有任何隐私或安全问题，请通过开源仓库 Issues 联系：<a href="https://github.com/Jieyuzhu/keypass/issues">https://github.com/Jieyuzhu/keypass/issues</a></li>
     </ul>
   </div>
@@ -48,7 +58,7 @@
       <li><strong>2. On-Device Biometrics:</strong> Fingerprint and Face ID authentication are processed strictly by your device's hardware security module (Android Keystore / iOS Secure Enclave). keypass never accesses, stores, or transmits biometric data.</li>
       <li><strong>3. Optional Cloud Sync:</strong> Only if you explicitly enable sync and provide a sync server URL will the app transmit your email identifier, an irreversible derived auth verifier, and client-encrypted ciphertext blobs.</li>
       <li><strong>4. No Ads or Tracking:</strong> keypass contains zero third-party advertising, analytics, or telemetry SDKs.</li>
-      <li><strong>5. Account Deletion:</strong> You may wipe local data anytime via <em>Settings → Reset Local Vault</em>, or permanently delete your cloud account and all server-side encrypted records via <em>Settings → Delete Cloud Account Permanently</em>.</li>
+      <li><strong>5. Account Deletion:</strong> See the <a href="#account-deletion">account and data deletion instructions</a>.</li>
       <li><strong>6. Contact:</strong> For privacy or security inquiries, please reach out at <a href="https://github.com/Jieyuzhu/keypass/issues">https://github.com/Jieyuzhu/keypass/issues</a>.</li>
     </ul>
   </div>

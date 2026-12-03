@@ -203,7 +203,7 @@ class SettingsScreen extends StatelessWidget {
     BuildContext context,
     AppStrings s,
   ) async {
-    final pwdCtrl = TextEditingController();
+    var enteredPassword = '';
     final password = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -215,10 +215,11 @@ class SettingsScreen extends StatelessWidget {
             Text(s.deleteCloudAccountConfirm),
             const SizedBox(height: 12),
             TextField(
-              controller: pwdCtrl,
+              onChanged: (value) => enteredPassword = value,
               obscureText: true,
               autocorrect: false,
               enableSuggestions: false,
+              enableIMEPersonalizedLearning: false,
               decoration: InputDecoration(
                 labelText: s.masterPasswordShort,
                 border: const OutlineInputBorder(),
@@ -235,13 +236,12 @@ class SettingsScreen extends StatelessWidget {
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(ctx).colorScheme.error,
             ),
-            onPressed: () => Navigator.of(ctx).pop(pwdCtrl.text),
+            onPressed: () => Navigator.of(ctx).pop(enteredPassword),
             child: Text(s.confirm),
           ),
         ],
       ),
     );
-    pwdCtrl.dispose();
     if (password != null && password.isNotEmpty) {
       try {
         await vaultController.deleteCloudAccountAndReset(password);
@@ -461,23 +461,24 @@ class SettingsScreen extends StatelessWidget {
               ),
               const Divider(),
               _SectionHeader(title: s.sectionSyncData),
-              if (meta != null)
+              if (meta != null && meta.email.isNotEmpty) ...[
                 ListTile(
                   leading: const Icon(Icons.account_circle_outlined),
                   title: Text(s.currentAccountTitle),
                   subtitle: Text(meta.email),
                 ),
-              ListTile(
-                leading: const Icon(Icons.cloud_sync_outlined),
-                title: Text(s.configureServerTitle),
-                subtitle: Text(
-                  (meta?.serverUrl.isNotEmpty ?? false)
-                      ? meta!.serverUrl
-                      : s.offlineModeLabel,
+                ListTile(
+                  leading: const Icon(Icons.cloud_sync_outlined),
+                  title: Text(s.configureServerTitle),
+                  subtitle: Text(
+                    meta.serverUrl.isNotEmpty
+                        ? meta.serverUrl
+                        : s.offlineModeLabel,
+                  ),
+                  trailing: const Icon(Icons.edit_outlined),
+                  onTap: () => _editServerUrl(context, s),
                 ),
-                trailing: const Icon(Icons.edit_outlined),
-                onTap: () => _editServerUrl(context, s),
-              ),
+              ],
               if (vaultController.isRemoteSyncConfigured)
                 ListTile(
                   key: const Key('settings_delete_cloud_account_tile'),

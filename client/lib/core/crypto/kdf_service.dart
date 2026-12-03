@@ -137,19 +137,4 @@ class KdfService {
       authKeyBase64: result.authKeyB64,
     );
   }
-
-  /// Generates a human-readable 24-character recovery key (e.g., XXXX-XXXX-XXXX-XXXX-XXXX-XXXX).
-  String generateRecoveryKey() {
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    final rng = Random.secure();
-    final groups = <String>[];
-    for (var g = 0; g < 6; g++) {
-      final chars = List<String>.generate(
-        4,
-        (_) => alphabet[rng.nextInt(alphabet.length)],
-      );
-      groups.add(chars.join());
-    }
-    return groups.join('-');
-  }
 }

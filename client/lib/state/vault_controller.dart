@@ -102,13 +102,13 @@ class VaultController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<String> createVault({
-    required String email,
+  Future<void> createVault({
+    String email = '',
     required String masterPassword,
     String serverUrl = '',
     bool enableBiometrics = false,
   }) async {
-    return _runBusy(() async {
+    await _runBusy(() async {
       _clearMessages();
       final trimmedEmail = email.trim().toLowerCase();
       final trimmedServer = serverUrl.trim();
@@ -124,7 +124,6 @@ class VaultController extends ChangeNotifier {
       );
 
       final vaultKey = _crypto.generateVaultKey();
-      final recoveryKey = _kdf.generateRecoveryKey();
 
       try {
         final wrapped = await _crypto.wrapVaultKey(
@@ -181,7 +180,6 @@ class VaultController extends ChangeNotifier {
         _entries = const [];
         _authState = VaultAuthState.unlocked;
         autoLockManager.startSession();
-        return recoveryKey;
       } finally {
         derived.zeroize();
         VaultCryptoEngine.zeroize(vaultKey);

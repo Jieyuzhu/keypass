@@ -58,9 +58,7 @@ class FakeHardwareKeystore implements HardwareKeystore {
     Uint8List vaultKey,
   ) async {
     _storedHwSecret = Uint8List.fromList(vaultKey);
-    final wrapped = Uint8List.fromList(
-      vaultKey.map((b) => b ^ 0xA5).toList(),
-    );
+    final wrapped = Uint8List.fromList(vaultKey.map((b) => b ^ 0xA5).toList());
     return BiometricWrappedKey(
       wrappedKeyB64: base64Encode(wrapped),
       nonceB64: base64Encode(utf8.encode('fake-hw-nonce')),
@@ -113,6 +111,114 @@ class MemoryClipboardBackend implements ClipboardBackend {
 }
 
 void main() {
+  testWidgets('First launch creates a local vault with no account fields', (
+    tester,
+  ) async {
+    final db = InMemoryVaultStorage();
+    final settings = SettingsController(enablePlatformCalls: false);
+    final controller = VaultController(
+      database: db,
+      kdfService: const FastInProcessKdfService(),
+      hardwareKeystore: FakeHardwareKeystore(),
+    );
+    addTearDown(db.close);
+    addTearDown(settings.dispose);
+    addTearDown(controller.dispose);
+    await settings.setLanguage(AppLanguage.zhHans);
+    await controller.initialize();
+
+    await tester.pumpWidget(
+      KeyPassApp(controller: controller, settings: settings),
+    );
+    final strings = settings.strings();
+    final fields = find.byType(TextFormField);
+    final create = find.text(strings.createVaultButton);
+    expect(fields, findsNWidgets(2));
+    expect(find.text(strings.setMasterPasswordLabel), findsOneWidget);
+    expect(find.text(strings.emailLabel), findsNothing);
+    expect(find.text(strings.syncServerUrlLabel), findsNothing);
+    expect(
+      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      isFalse,
+    );
+
+    const password = 'OfflineVault!2026';
+    await tester.enterText(fields.at(0), password);
+    await tester.enterText(fields.at(1), 'wrong confirmation');
+    await tester.ensureVisible(create);
+    await tester.tap(create);
+    await tester.pumpAndSettle();
+    expect(find.text(strings.passwordMismatch), findsOneWidget);
+    expect(await db.getMeta(), isNull);
+
+    await tester.enterText(fields.at(1), password);
+    await tester.ensureVisible(find.byType(SwitchListTile));
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(create);
+    await tester.tap(create);
+    await tester.pumpAndSettle();
+
+    final meta = (await db.getMeta())!;
+    expect(meta.email, isEmpty);
+    expect(meta.serverUrl, isEmpty);
+    expect(meta.authToken, isNull);
+    expect(meta.biometricEnabled, isTrue);
+    expect(controller.authState, VaultAuthState.unlocked);
+  });
+
+  testWidgets(
+    'Server recovery and registration stay behind the secondary link',
+    (tester) async {
+      final db = InMemoryVaultStorage();
+      final settings = SettingsController(enablePlatformCalls: false);
+      final controller = VaultController(
+        database: db,
+        kdfService: const FastInProcessKdfService(),
+        hardwareKeystore: FakeHardwareKeystore()..available = false,
+      );
+      addTearDown(db.close);
+      addTearDown(settings.dispose);
+      addTearDown(controller.dispose);
+      await settings.setLanguage(AppLanguage.en);
+      await controller.initialize();
+
+      await tester.pumpWidget(
+        KeyPassApp(controller: controller, settings: settings),
+      );
+      final strings = settings.strings();
+      expect(find.byType(SwitchListTile), findsNothing);
+      expect(find.text(strings.registerSyncAccount), findsNothing);
+
+      await tester.tap(find.text(strings.restoreFromServer));
+      await tester.pumpAndSettle();
+      expect(find.text(strings.emailLabel), findsOneWidget);
+      expect(find.text(strings.syncServerUrlLabel), findsOneWidget);
+      expect(find.text(strings.confirmMasterPasswordLabel), findsNothing);
+
+      final restore = find.text(strings.loginAndSyncButton);
+      await tester.ensureVisible(restore);
+      await tester.tap(restore);
+      await tester.pumpAndSettle();
+      expect(find.text(strings.syncServerUrlRequired), findsOneWidget);
+      expect(find.text(strings.emailInvalid), findsOneWidget);
+      expect(controller.authState, VaultAuthState.uninitialized);
+
+      final register = find.text(strings.registerSyncAccount);
+      await tester.ensureVisible(register);
+      await tester.tap(register);
+      await tester.pumpAndSettle();
+      expect(find.text(strings.confirmMasterPasswordLabel), findsOneWidget);
+      expect(find.text(strings.createVaultButton), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text(strings.setMasterPasswordLabel), findsOneWidget);
+      expect(find.text(strings.emailLabel), findsNothing);
+      expect(find.text(strings.syncServerUrlLabel), findsNothing);
+    },
+  );
+
   testWidgets(
     'Lock gate, biometric unlock, fuzzy search Next, auto-hide password, timed clipboard clear, and Settings language switch',
     (WidgetTester tester) async {
@@ -196,7 +302,10 @@ void main() {
       expect(find.text('GH_Secret_Password_1!'), findsNothing);
 
       // 4. Search "git" and click "下一个" to cycle matches
-      await tester.enterText(find.byKey(const Key('vault_search_field')), 'git');
+      await tester.enterText(
+        find.byKey(const Key('vault_search_field')),
+        'git',
+      );
       await tester.pumpAndSettle();
       expect(find.text('1 / 2'), findsOneWidget);
 

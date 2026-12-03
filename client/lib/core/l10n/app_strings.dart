@@ -75,22 +75,22 @@ class AppStrings {
         ja: 'keypass パスワード管理',
       );
   String get setupSubtitle => _t(
-        zh: '本地硬件安全模块 + 端到端零知识加密',
-        zhTw: '本地硬體安全模組 + 端對端零知識加密',
-        en: 'Hardware Security Module + Zero-Knowledge E2EE',
-        ja: 'ハードウェア保護 + ゼロ知識エンドツーエンド暗号化',
+        zh: '请记住主密码。忘记后无法重置。',
+        zhTw: '請記住主密碼。忘記後無法重設。',
+        en: 'Remember your master password. It cannot be reset.',
+        ja: 'マスターパスワードは再設定できないため、忘れないようにしてください。',
       );
-  String get createVaultTab => _t(
-        zh: '创建新保险库',
-        zhTw: '建立新保險庫',
-        en: 'Create Vault',
-        ja: '新規作成',
+  String get restoreFromServer => _t(
+        zh: '使用自建服务器恢复数据',
+        zhTw: '使用自架伺服器復原資料',
+        en: 'Restore from a self-hosted server',
+        ja: '自分のサーバーからデータを復元',
       );
-  String get loginAccountTab => _t(
-        zh: '登录跨设备账号',
-        zhTw: '登入跨裝置帳號',
-        en: 'Sign In',
-        ja: 'ログイン',
+  String get registerSyncAccount => _t(
+        zh: '在自建服务器上创建同步账号',
+        zhTw: '在自架伺服器上建立同步帳號',
+        en: 'Create an account on a self-hosted server',
+        ja: '自分のサーバーで同期アカウントを作成',
       );
   String get emailLabel => _t(
         zh: '邮箱账号',
@@ -103,6 +103,12 @@ class AppStrings {
         zhTw: '請輸入有效的電子郵件',
         en: 'Please enter a valid email',
         ja: '有効なメールアドレスを入力してください',
+      );
+  String get setMasterPasswordLabel => _t(
+        zh: '设置主密码',
+        zhTw: '設定主密碼',
+        en: 'Set Master Password',
+        ja: 'マスターパスワードを設定',
       );
   String get masterPasswordLabel => _t(
         zh: '主密码（Master Password）',
@@ -127,18 +133,6 @@ class AppStrings {
         zhTw: '兩次輸入的主密碼不一致',
         en: 'Passwords do not match',
         ja: 'パスワードが一致しません',
-      );
-  String get enableCloudSyncTitle => _t(
-        zh: '启用零知识云同步（跨设备查看）',
-        zhTw: '啟用零知識雲端同步（跨裝置查看）',
-        en: 'Enable Zero-Knowledge Cloud Sync',
-        ja: 'ゼロ知識クラウド同期を有効にする',
-      );
-  String get enableCloudSyncSubtitle => _t(
-        zh: '仅上传端到端加密密文，可选填自建同步服务端',
-        zhTw: '僅上傳端對端加密密文，可選填自建同步伺服器',
-        en: 'Uploads end-to-end ciphertext only (optional)',
-        ja: '暗号化データのみを同期します（任意）',
       );
   String get syncServerUrlLabel => _t(
         zh: '同步服务器地址',
@@ -175,36 +169,6 @@ class AppStrings {
         zhTw: '登入並拉取同步',
         en: 'Sign In & Sync',
         ja: 'ログインして同期',
-      );
-  String get recoveryTitle => _t(
-        zh: '请妥善保存离线恢复码',
-        zhTw: '請妥善保存離線恢復碼',
-        en: 'Save Your Recovery Key',
-        ja: 'リカバリーキーを保管してください',
-      );
-  String get recoveryBody => _t(
-        zh: 'keypass 采用零知识端到端加密，服务器不保存您的主密码，无法为您重置密码。请将以下恢复码抄写并存放在安全位置：',
-        zhTw: 'keypass 採用零知識端對端加密，伺服器不保存您的主密碼，無法重設密碼。請將以下恢復碼抄寫並存放在安全位置：',
-        en: 'keypass uses zero-knowledge encryption. We cannot reset your master password. Store this recovery key safely offline:',
-        ja: 'keypassはゼロ知識暗号化を採用しており、マスターパスワードは再発行できません。以下のリカバリーキーを安全な場所に保管してください：',
-      );
-  String get copyRecoveryKey => _t(
-        zh: '复制恢复码',
-        zhTw: '複製恢復碼',
-        en: 'Copy Key',
-        ja: 'キーをコピー',
-      );
-  String get recoveryCopied => _t(
-        zh: '恢复码已复制',
-        zhTw: '恢復碼已複製',
-        en: 'Recovery key copied',
-        ja: 'リカバリーキーをコピーしました',
-      );
-  String get savedRecoveryButton => _t(
-        zh: '我已安全保存',
-        zhTw: '我已安全保存',
-        en: 'I Have Saved It',
-        ja: '安全に保管しました',
       );
   String operationFailed(Object err) => _t(
         zh: '操作失败：$err',
