@@ -42,7 +42,8 @@ class VaultController extends ChangeNotifier {
   List<DecryptedVaultEntry> _entries = const [];
   bool _biometricHardwareAvailable = false;
   bool _isBusy = false;
-  bool _isSyncing = false;
+  Future<void>? _syncFuture;
+  bool _syncRequested = false;
   String? _statusMessage;
   String? _errorMessage;
   int _failedAttempts = 0;
@@ -80,7 +81,7 @@ class VaultController extends ChangeNotifier {
       _meta?.bioWrappedVaultKey != null &&
       _meta?.bioNonce != null;
   bool get isBusy => _isBusy;
-  bool get isSyncing => _isSyncing;
+  bool get isSyncing => _syncFuture != null;
   bool get isRemoteSyncConfigured => (_meta?.serverUrl.isNotEmpty ?? false);
   String? get statusMessage => _statusMessage;
   String? get errorMessage => _errorMessage;
@@ -553,27 +554,32 @@ class VaultController extends ChangeNotifier {
   }
 
   Future<void> syncNow() async {
-    final currentMeta = _meta;
-    if (currentMeta == null ||
-        currentMeta.serverUrl.isEmpty ||
-        currentMeta.authToken == null ||
-        _vaultKeyBytes == null ||
-        _isSyncing) {
-      return;
-    }
+    if (!_canSync) return;
+    _syncRequested = true;
+    await (_syncFuture ??= Future<void>.microtask(_syncRequestedChanges));
+  }
 
-    _isSyncing = true;
+  bool get _canSync =>
+      isRemoteSyncConfigured &&
+      _meta?.authToken != null &&
+      _vaultKeyBytes != null;
+
+  Future<void> _syncRequestedChanges() async {
     notifyListeners();
     try {
-      await _pullAndMerge();
-      await _pushPending();
-      await _reloadEntriesFromDb();
-      _statusMessage = '跨设备同步完成';
-      _errorMessage = null;
+      while (_syncRequested && _canSync) {
+        _syncRequested = false;
+        await _pullAndMerge();
+        await _pushPending();
+        await _reloadEntriesFromDb();
+        _statusMessage = '跨设备同步完成';
+        _errorMessage = null;
+      }
     } catch (e) {
       _errorMessage = '同步失败：$e';
     } finally {
-      _isSyncing = false;
+      _syncRequested = false;
+      _syncFuture = null;
       notifyListeners();
     }
   }

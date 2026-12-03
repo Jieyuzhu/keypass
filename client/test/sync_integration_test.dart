@@ -1,11 +1,32 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:vault_pass/data/local/vault_database.dart';
+import 'package:vault_pass/data/models/vault_entry.dart';
+import 'package:vault_pass/data/sync/sync_client.dart';
 import 'package:vault_pass/state/vault_controller.dart';
 
 import 'widget_test.dart';
+
+class _PauseFirstPush extends SyncClient {
+  final started = Completer<void>();
+  final resume = Completer<void>();
+
+  @override
+  Future<SyncPushResult> push({
+    required String serverUrl,
+    required String token,
+    required List<EncryptedVaultEntry> entries,
+  }) async {
+    if (!started.isCompleted) {
+      started.complete();
+      await resume.future;
+    }
+    return super.push(serverUrl: serverUrl, token: token, entries: entries);
+  }
+}
 
 Future<int> _pickUnusedPort() async {
   final srv = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
@@ -112,9 +133,11 @@ void main() {
       final dbB = await VaultDatabase.open(
         dbPath: p.join(tempDir.path, 'device_b.db'),
       );
+      final deviceBSync = _PauseFirstPush();
       final deviceB = VaultController(
         database: dbB,
         hardwareKeystore: FakeHardwareKeystore(),
+        syncClient: deviceBSync,
         kdfMemoryKb: 1024,
         kdfIterations: 1,
       );
@@ -129,7 +152,7 @@ void main() {
       final cfOnB = deviceB.entries.firstWhere((e) => e.name == 'Cloudflare');
       expect(cfOnB.password, equals('CF_Strong_Password!1'));
 
-      // Device B edits Cloudflare & deletes Notion, then syncs
+      // Delete Notion after the first push has taken its snapshot.
       await deviceB.updateEntry(
         existing: cfOnB,
         name: 'Cloudflare',
@@ -138,9 +161,21 @@ void main() {
         password: 'CF_Rotated_Password!99',
         notes: 'Rotated on Device B',
       );
-      final notionOnB = deviceB.entries.firstWhere((e) => e.name == 'Notion');
-      await deviceB.deleteEntry(notionOnB);
-      await deviceB.syncNow();
+      await deviceBSync.started.future;
+      late Future<void> finishedSync;
+      try {
+        final notionOnB = deviceB.entries.firstWhere((e) => e.name == 'Notion');
+        await deviceB.deleteEntry(notionOnB);
+        var completed = false;
+        finishedSync = deviceB.syncNow().then((_) {
+          completed = true;
+        });
+        await Future<void>.delayed(Duration.zero);
+        expect(completed, isFalse);
+      } finally {
+        deviceBSync.resume.complete();
+      }
+      await finishedSync;
 
       // Device A syncs and sees updated password + tombstone deletion
       await deviceA.syncNow();
